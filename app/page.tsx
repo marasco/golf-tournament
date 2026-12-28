@@ -2,6 +2,9 @@ import { supabaseClient } from "@/lib/supabase/client";
 import { Tournament } from "@/lib/types";
 import Link from "next/link";
 
+// Sin esto Next genera la home en el build y no muestra torneos nuevos
+export const dynamic = "force-dynamic";
+
 async function getTournaments() {
   const { data } = await supabaseClient
     .from("tournaments")

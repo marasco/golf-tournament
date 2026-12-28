@@ -1,6 +1,8 @@
-import { LeaderboardTable } from "@/components/leaderboard-table";
+import { DEFAULT_ALLOWANCE } from "@/lib/handicap";
+import { AllowanceBadge } from "@/components/allowance-badge";
+import { EventTable } from "@/components/event-table";
 import { supabaseClient } from "@/lib/supabase/client";
-import { Event, LeaderboardPlayer, Player, Score } from "@/lib/types";
+import { Event, Player, Score } from "@/lib/types";
 import Link from "next/link";
 
 async function getEventData(id: string) {
@@ -14,26 +16,21 @@ async function getEventData(id: string) {
   const players = (playersRes.data || []) as Player[];
   const scores = (scoresRes.data || []) as Score[];
 
-  if (!event) return { event: null, players: [], events: [] };
+  if (!event) {
+    return { event: null, players: [], scores: [], allowance: DEFAULT_ALLOWANCE };
+  }
 
-  const leaderboardPlayers: LeaderboardPlayer[] = players.map((player) => {
-    const score = scores.find((s) => s.player_id === player.id);
-    if (!score) {
-      return { player, events: {}, totalGross: 0, totalNet: 0, position: 0 };
-    }
-    const net = score.gross_score - score.handicap;
-    return {
-      player,
-      events: {
-        [event.id]: { gross: score.gross_score, net, handicap: score.handicap },
-      },
-      totalGross: score.gross_score,
-      totalNet: net,
-      position: 0,
-    };
-  });
+  let allowance = DEFAULT_ALLOWANCE;
+  if (event.tournament_id) {
+    const { data } = await supabaseClient
+      .from("tournaments")
+      .select("*")
+      .eq("id", event.tournament_id)
+      .single();
+    allowance = data?.handicap_allowance ?? DEFAULT_ALLOWANCE;
+  }
 
-  return { event, players: leaderboardPlayers, events: [event] };
+  return { event, players, scores, allowance };
 }
 
 export default async function EventPage({
@@ -42,7 +39,7 @@ export default async function EventPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const { event, players, events } = await getEventData(id);
+  const { event, players, scores, allowance } = await getEventData(id);
 
   if (!event) {
     return (
@@ -75,10 +72,12 @@ export default async function EventPage({
         )}
       </div>
 
-      <LeaderboardTable players={players} events={events} />
+      <AllowanceBadge allowance={allowance} />
+
+      <EventTable players={players} scores={scores} allowance={allowance} />
 
       <div className="text-center text-sm text-white drop-shadow">
-        <p>Score Neto = Score Bruto - Handicap</p>
+        <p>Score Neto = Score Bruto - Handicap ({allowance}%)</p>
         <p>Menor puntaje gana</p>
       </div>
     </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { DEFAULT_ALLOWANCE, HANDICAP_ALLOWANCES } from "@/lib/handicap";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tournament } from "@/lib/types";
@@ -8,10 +9,13 @@ import { useState } from "react";
 
 interface TournamentFormProps {
   tournaments: Tournament[];
+  onChange: (tournaments: Tournament[]) => void;
 }
 
-export function TournamentForm({ tournaments: initialTournaments }: TournamentFormProps) {
-  const [tournaments, setTournaments] = useState(initialTournaments);
+export function TournamentForm({
+  tournaments,
+  onChange: setTournaments,
+}: TournamentFormProps) {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [year, setYear] = useState(new Date().getFullYear().toString());
@@ -67,6 +71,28 @@ export function TournamentForm({ tournaments: initialTournaments }: TournamentFo
       setTournaments(
         tournaments.map((t) =>
           t.id === id ? { ...t, is_active: !currentActive } : t
+        )
+      );
+    } catch (err) {
+      setError("Failed to update tournament");
+      console.error(err);
+    }
+  };
+
+  const handleAllowanceChange = async (id: string, allowance: number) => {
+    setError("");
+    try {
+      const response = await fetch(`/admin/api/tournaments/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ handicap_allowance: allowance }),
+      });
+
+      if (!response.ok) throw new Error("Failed to update tournament");
+
+      setTournaments(
+        tournaments.map((t) =>
+          t.id === id ? { ...t, handicap_allowance: allowance } : t
         )
       );
     } catch (err) {
@@ -154,6 +180,22 @@ export function TournamentForm({ tournaments: initialTournaments }: TournamentFo
                 </div>
               </div>
               <div className="flex items-center gap-3">
+                <label className="flex items-center gap-1 text-xs text-gray-600">
+                  HCP
+                  <select
+                    value={tournament.handicap_allowance ?? DEFAULT_ALLOWANCE}
+                    onChange={(e) =>
+                      handleAllowanceChange(tournament.id, Number(e.target.value))
+                    }
+                    className="border border-gray-200 rounded px-2 py-1 bg-white"
+                  >
+                    {HANDICAP_ALLOWANCES.map((value) => (
+                      <option key={value} value={value}>
+                        {value}%
+                      </option>
+                    ))}
+                  </select>
+                </label>
                 <button
                   onClick={() => handleToggleActive(tournament.id, tournament.is_active)}
                   className={`text-xs px-3 py-1 rounded-full font-medium transition-colors ${

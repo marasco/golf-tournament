@@ -6,6 +6,7 @@ import { useState } from "react";
 interface LeaderboardTableProps {
   players: LeaderboardPlayer[];
   events: Event[];
+  allowance: number;
 }
 
 type SortKey =
@@ -24,7 +25,13 @@ function shortEventHeader(event: Event): string {
   return `${parseInt(day)}/${parseInt(month)}`;
 }
 
-export function LeaderboardTable({ players, events }: LeaderboardTableProps) {
+export function LeaderboardTable({
+  players,
+  events,
+  allowance,
+}: LeaderboardTableProps) {
+  const reduced = allowance !== 100;
+
   const [sortConfig, setSortConfig] = useState<{
     key: SortKey;
     direction: SortDirection;
@@ -49,6 +56,20 @@ export function LeaderboardTable({ players, events }: LeaderboardTableProps) {
     if (bestNets.length === 0) return null;
     return bestNets.reduce((sum, n) => sum + n, 0) / bestNets.length;
   };
+
+  // Promedio de referencia al 100% (con sus propios mejores N)
+  const getAverageNetFull = (player: LeaderboardPlayer): number => {
+    const nets = Object.values(player.events)
+      .map((e) => e.netFull)
+      .sort((a, b) => a - b)
+      .slice(0, bestN ?? undefined);
+    return nets.reduce((sum, n) => sum + n, 0) / nets.length;
+  };
+
+  const fullRef = (value: string | number) =>
+    reduced && (
+      <div className="font-normal text-xs text-gray-500">100%: {value}</div>
+    );
 
   const rankedPlayers = [...players].sort((a, b) => {
     const aAvg = getAverageNet(a);
@@ -358,6 +379,7 @@ export function LeaderboardTable({ players, events }: LeaderboardTableProps) {
                                 </span>
                               );
                             })()}
+                            {fullRef(player.totalNetFull)}
                           </span>
                         ) : (
                           <span className="text-gray-400 font-normal text-xs">
@@ -380,7 +402,10 @@ export function LeaderboardTable({ players, events }: LeaderboardTableProps) {
                     </td>
                     <td className="px-3 md:px-6 py-3 md:py-4 whitespace-nowrap text-sm text-center font-medium">
                       {hasScores ? (
-                        getAverageNet(player)?.toFixed(2)
+                        <>
+                          {getAverageNet(player)?.toFixed(2)}
+                          {fullRef(getAverageNetFull(player).toFixed(2))}
+                        </>
                       ) : (
                         <span className="text-gray-400 text-xs">NPT</span>
                       )}
@@ -401,6 +426,7 @@ export function LeaderboardTable({ players, events }: LeaderboardTableProps) {
                                 <div className="text-xs text-gray-500">
                                   ({eventScore.gross})
                                 </div>
+                                {fullRef(eventScore.netFull)}
                               </div>
                             ) : (
                               <span className="text-gray-400">-</span>

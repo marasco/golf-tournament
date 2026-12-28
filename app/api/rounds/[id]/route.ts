@@ -79,6 +79,11 @@ export async function GET(
 
     const courseId = eventRes.data?.course_id;
 
+    const tournamentId = eventRes.data?.tournament_id;
+    const tournamentRes = tournamentId
+      ? await supabaseServer.from("tournaments").select("*").eq("id", tournamentId).single()
+      : null;
+
     const [holesRes, scoresRes, mirrorRoundRes] = await Promise.all([
       courseId
         ? supabaseServer.from("holes").select("id, hole_number, par").eq("course_id", courseId).order("hole_number")
@@ -109,6 +114,7 @@ export async function GET(
       player: playerRes.data ?? { name: "—" },
       scorer: scorerRes.data ?? { name: "—" },
       event: eventRes.data,
+      handicap_allowance: tournamentRes?.data?.handicap_allowance ?? 100,
       holes: holesRes.data || [],
       hole_scores: scoresRes.data || [],
       mirror_hole_scores: mirrorHoleScores,

@@ -1,3 +1,5 @@
+import { AllowanceBadge } from "@/components/allowance-badge";
+import { DEFAULT_ALLOWANCE, netScore } from "@/lib/handicap";
 import { LeaderboardTable } from "@/components/leaderboard-table";
 import { supabaseClient } from "@/lib/supabase/client";
 import { Event, LeaderboardPlayer, Player, Score, Tournament } from "@/lib/types";
@@ -32,19 +34,34 @@ async function getTournamentData(id: string) {
       const eventScores: LeaderboardPlayer["events"] = {};
       let totalGross = 0;
       let totalNet = 0;
+      let totalNetFull = 0;
 
       playerScores.forEach((score) => {
-        const net = score.gross_score - score.handicap;
+        const net = netScore(
+          score.gross_score,
+          score.handicap,
+          tournament.handicap_allowance
+        );
+        const netFull = score.gross_score - score.handicap;
         eventScores[score.event_id] = {
           gross: score.gross_score,
           net,
+          netFull,
           handicap: score.handicap,
         };
         totalGross += score.gross_score;
         totalNet += net;
+        totalNetFull += netFull;
       });
 
-      return { player, events: eventScores, totalGross, totalNet, position: 0 };
+      return {
+        player,
+        events: eventScores,
+        totalGross,
+        totalNet,
+        totalNetFull,
+        position: 0,
+      };
     });
 
   return { tournament, players: leaderboardPlayers, events };
@@ -64,6 +81,8 @@ export default async function TournamentPage({
     );
   }
 
+  const allowance = tournament.handicap_allowance ?? DEFAULT_ALLOWANCE;
+
   return (
     <div className="space-y-6">
       <div className="text-center">
@@ -75,12 +94,21 @@ export default async function TournamentPage({
         )}
       </div>
 
+      <AllowanceBadge allowance={allowance} />
+
       <EventsDropdown events={events} />
 
-      <LeaderboardTable players={players} events={events} />
+      <LeaderboardTable
+        players={players}
+        events={events}
+        allowance={allowance}
+      />
 
       <div className="text-center text-sm text-white drop-shadow">
-        <p>Score Neto = Score Bruto - Handicap</p>
+        <p>
+          Score Neto = Score Bruto - Handicap (
+          {tournament.handicap_allowance ?? DEFAULT_ALLOWANCE}%)
+        </p>
         <p>Menor puntaje gana</p>
       </div>
     </div>

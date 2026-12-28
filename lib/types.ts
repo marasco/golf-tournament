@@ -36,6 +36,7 @@ export interface Tournament {
   description?: string;
   year: number;
   is_active: boolean;
+  handicap_allowance?: number;
   created_at: string;
 }
 
@@ -74,10 +75,12 @@ export interface LeaderboardPlayer {
     [eventId: string]: {
       gross: number;
       net: number;
+      netFull: number; // neto con HCP al 100%
       handicap: number;
     };
   };
   totalGross: number;
   totalNet: number;
+  totalNetFull: number;
   position: number;
 }

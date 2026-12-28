@@ -57,7 +57,8 @@ Located in `app/page.tsx` and `components/leaderboard-table.tsx`:
 ```typescript
 // For each player:
 // 1. Get all their scores
-// 2. Calculate net per event: net = gross - handicap
+// 2. Calculate net per event: net = gross - round(handicap * allowance%)
+//    allowance = tournaments.handicap_allowance (lib/handicap.ts)
 // 3. Sum total gross and total net
 // 4. Sort by total net (lowest wins)
 ```

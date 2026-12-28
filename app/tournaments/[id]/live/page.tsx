@@ -1,5 +1,6 @@
 "use client";
 
+import { playingHandicap } from "@/lib/handicap";
 import { useCurrentPlayer } from "@/lib/use-current-player";
 import { supabaseClient } from "@/lib/supabase/client";
 import { use, useEffect, useRef, useState } from "react";
@@ -48,7 +49,7 @@ export default function LiveLeaderboardPage({
       const [tournamentRes, eventsRes] = await Promise.all([
         supabaseClient
           .from("tournaments")
-          .select("name")
+          .select("*")
           .eq("id", tournamentId)
           .single(),
         supabaseClient
@@ -124,14 +125,18 @@ export default function LiveLeaderboardPage({
           );
           return sum + (hs.strokes - (hole?.par ?? 4));
         }, 0);
-        const projectedNet = strokesVsPar - round.handicap;
+        const handicap = playingHandicap(
+          round.handicap,
+          tournamentRes.data?.handicap_allowance,
+        );
+        const projectedNet = strokesVsPar - handicap;
 
         return {
           roundId: round.id,
           playerId: round.player_id,
           scorerId: round.scorer_id,
           playerName: round.player?.name || "—",
-          handicap: round.handicap,
+          handicap,
           holesPlayed,
           strokesVsPar,
           projectedNet,

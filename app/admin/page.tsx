@@ -113,11 +113,18 @@ export default function AdminPage() {
       </div>
 
       <div className="p-6">
-        {activeTab === "tournaments" && <TournamentForm tournaments={tournaments} />}
+        {activeTab === "tournaments" && (
+          <TournamentForm tournaments={tournaments} onChange={setTournaments} />
+        )}
         {activeTab === "players" && <PlayerForm players={players} />}
         {activeTab === "events" && <EventForm events={events} tournaments={tournaments} />}
         {activeTab === "scores" && (
-          <ScoreForm players={players} events={events} scores={scores} />
+          <ScoreForm
+            players={players}
+            events={events}
+            scores={scores}
+            tournaments={tournaments}
+          />
         )}
         {activeTab === "courses" && <CourseForm courses={courses} />}
       </div>

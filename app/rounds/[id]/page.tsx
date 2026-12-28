@@ -1,5 +1,6 @@
 "use client";
 
+import { playingHandicap } from "@/lib/handicap";
 import { useCurrentPlayer } from "@/lib/use-current-player";
 import { use, useCallback, useEffect, useRef, useState } from "react";
 
@@ -14,6 +15,7 @@ interface HoleData {
 interface RoundDetail {
   id: string;
   handicap: number;
+  handicap_allowance?: number;
   status: string;
   event_id: string;
   scorer_id: string;
@@ -458,7 +460,9 @@ export default function RoundPage({
     (sum, h) => sum + (h.strokes! - h.par),
     0
   );
-  const projectedNet = strokesVsPar - round.handicap;
+  const projectedNet =
+    strokesVsPar -
+    playingHandicap(round.handicap, round.handicap_allowance);
   const totalPar = holes.reduce((s, h) => s + h.par, 0);
   const [, eventMonth, eventDay] = round.event.date.split("-");
   const scorerLastName = getLastName(round.scorer.name);
