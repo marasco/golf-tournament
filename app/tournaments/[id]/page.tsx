@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { AllowanceBadge } from "@/components/allowance-badge";
 import { DEFAULT_ALLOWANCE, netScore } from "@/lib/handicap";
 import { LeaderboardTable } from "@/components/leaderboard-table";
@@ -97,6 +98,15 @@ export default async function TournamentPage({
       <AllowanceBadge allowance={allowance} />
 
       <EventsDropdown events={events} />
+
+      <div className="text-center">
+        <Link
+          href={`/tournaments/${id}/compare`}
+          className="text-white/80 text-sm hover:text-white underline"
+        >
+          Simulador de reglas →
+        </Link>
+      </div>
 
       <LeaderboardTable
         players={players}
